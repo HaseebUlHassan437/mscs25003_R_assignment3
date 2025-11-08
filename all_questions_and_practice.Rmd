@@ -1,0 +1,250 @@
+---
+title: "assignment3"
+author: "Haseeb_ul_hassan"
+date: "2025-11-07"
+output: html_document
+---
+```{r}
+```
+
+
+```{r}
+```
+
+
+```{r}
+```
+
+
+```{r}
+```
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+
+```
+
+## Task 1: Films with rating PG and rental duration > 5 days
+
+```{r task1}
+library(data.table)
+
+# Load the film table 
+film <- fread("C:/Users/hasee/Desktop/MSCS/1st Semester/Tools and technologies for DataScience/assignments/assignment3/film.csv")
+
+
+# Filter films
+pg_films <- film[rating == "PG" & rental_duration > 5, .(film_id, title)]
+
+
+# Show result
+pg_films
+
+colnames(film)
+
+## Task 2:
+## Write a query to display the average rental rate of films, grouped by their rating.
+
+
+
+
+grpbyrating <- film[, .(avg_rental_rate = mean(rental_rate)), by = rating]
+
+grpbyrating
+
+
+## task 3:
+## Write a query to count the total number of films in each language.
+cntfilm <- film[, .(number_of_films = count(film_id)),by = language_id]
+
+cntfilm
+
+
+
+
+
+## task 4: 
+
+library(data.table)
+
+# Load the tables
+customer <- fread("C:/Users/hasee/Desktop/MSCS/1st Semester/Tools and technologies for DataScience/assignments/assignment3/customer.csv")
+store <- fread("C:/Users/hasee/Desktop/MSCS/1st Semester/Tools and technologies for DataScience/assignments/assignment3/store.csv")
+
+# Join customer with store
+# customer_store <- merge(customer, store, by = "store_id", all.x = TRUE)
+# 
+# # Select relevant columns (customer name + store id)
+# result <- customer_store[, .(first_name, last_name, store_id)]
+# 
+# # Show result
+# result
+
+
+
+# Convert to data.tables (if not already)
+setDT(customer)
+setDT(store)
+
+# Left join: for each customer, bring matching store info
+customer_store <- store[customer, on = .(store_id)]
+
+# View selected columns
+customer_store[, .(first_name, last_name, store_id)]
+
+
+# Display the payment amount, payment date, and the staff member who processed each payment.
+
+
+
+payment <- fread("C:/Users/hasee/Desktop/MSCS/1st Semester/Tools and technologies for DataScience/assignments/assignment3/payment.csv")
+
+staff <- fread("C:/Users/hasee/Desktop/MSCS/1st Semester/Tools and technologies for DataScience/assignments/assignment3/staff.csv")
+
+
+result_join <- staff[payment, on = .(staff_id), nomatch = 0]
+result_join[, Name := paste(first_name, last_name)]
+result_join <- result_join[order(payment_id)]
+
+result_join[, .(Name, amount,payment_date), ]
+
+
+
+
+# # Join, create Name, select columns, and order by payment_id
+# result_join <- staff[payment, on = .(staff_id), nomatch = 0
+#                     ][, Name := paste(first_name, last_name)
+#                       ][order(payment_id)
+#                         ][
+#                           , .(Name, payment_amount = amount, payment_date )]
+# 
+# result_join
+# result_join <- staff[payment, on = .(staff_id), nomatch = 0
+#                     ][, Name := paste(first_name, last_name)
+#                       ][order(staff_id)
+#                         ][, .(Name, amount, payment_date)]
+
+# result_join
+
+# task 5: list the films which are not rented?
+
+inventory <- fread("C:/Users/hasee/Desktop/MSCS/1st Semester/Tools and technologies for DataScience/assignments/assignment3/inventory.csv")
+
+rental <- fread("C:/Users/hasee/Desktop/MSCS/1st Semester/Tools and technologies for DataScience/assignments/assignment3/rental.csv")
+
+film <- fread("C:/Users/hasee/Desktop/MSCS/1st Semester/Tools and technologies for DataScience/assignments/assignment3/film.csv")
+
+setDT(rental)
+setDT(film)
+setDT(inventory)
+
+join_film_inventory <- film[inventory, on =.(film_id)]
+join1_with_rental <- join_film_inventory[rental, on =.(inventory_id)]
+
+not_rented <- join1_with_rental[is.na(rental_id),.(film_id,NonrentedFilm =title)]
+
+not_rented
+
+
+
+# result_join
+# task 5: list the films which are not rented?
+inventory <- fread("C:/Users/hasee/Desktop/MSCS/1st Semester/Tools and technologies for DataScience/assignments/assignment3/inventory.csv")
+rental <- fread("C:/Users/hasee/Desktop/MSCS/1st Semester/Tools and technologies for DataScience/assignments/assignment3/rental.csv")
+film <- fread("C:/Users/hasee/Desktop/MSCS/1st Semester/Tools and technologies for DataScience/assignments/assignment3/film.csv")
+
+setDT(rental)
+setDT(film)
+setDT(inventory)
+
+
+# Correct approach - using merge for clarity
+join_film_inventory <- merge(film, inventory, by = "film_id", all.x = TRUE)
+join1_with_rental <- merge(join_film_inventory, rental, by = "inventory_id", all.x = TRUE)
+not_rented <- (join1_with_rental[is.na(rental_id), .(film_id, NotRentedFilms = title)])
+not_rented
+
+
+
+# LEFT JOIN: film LEFT JOIN inventory
+join_film_inventory <- inventory[film, on = .(film_id)]
+
+# LEFT JOIN: previous result LEFT JOIN rental
+join1_with_rental <- rental[join_film_inventory, on = .(inventory_id)]
+
+# Filter for films where ALL inventory items have no rentals
+not_rented <- join1_with_rental[, .(all_null = all(is.na(rental_id)), 
+                                     NotRentedFilms = first(title)), 
+                                 by = film_id][all_null == TRUE, .(film_id, NotRentedFilms)]
+not_rented
+
+
+# question 7:plot any graph of your choice:
+# Load libraries
+library(data.table)
+library(ggplot2)
+
+# Suppose we already have a 'film' data.table loaded
+# Example: Count of films by rating
+film_count <- film[, .N, by = rating]
+
+# Plot: Bar chart of number of films by rating
+ggplot(film_count, aes(x = rating, y = N, fill = rating)) +
+  geom_bar(stat = "identity") +
+  labs(title = "Number of Films by Rating",
+       x = "Film Rating",
+       y = "Number of Films") +
+  theme_minimal()
+
+
+
+# # test
+# library(data.table)
+# 
+# # --- Film table ---
+# film <- data.table(
+#   film_id = 1:4,
+#   title = c("A", "B", "C", "D")
+# )
+# 
+# # --- Inventory table ---
+# inventory <- data.table(
+#   inventory_id = 1:5,
+#   film_id = c(1, 1, 2, 3, 4)
+# )
+# 
+# # --- Rental table ---
+# rental <- data.table(
+#   rental_id = 1:3,
+#   inventory_id = c(1, 3, 4)
+# )
+# 
+# result <- rental[inventory, on = .(inventory_id)]
+# result
+# 
+# rental
+# inventory
+
+
+
+
+
+## R Markdown
+
+This is an R Markdown document. Markdown is a simple formatting syntax for authoring HTML, PDF, and MS Word documents. For more details on using R Markdown see <http://rmarkdown.rstudio.com>.
+
+When you click the **Knit** button a document will be generated that includes both content as well as the output of any embedded R code chunks within the document. You can embed an R code chunk like this:
+
+```{r cars}
+summary(cars)
+```
+
+## Including Plots
+
+You can also embed plots, for example:
+
+```{r pressure, echo=FALSE}
+plot(pressure)
+```
+
+Note that the `echo = FALSE` parameter was added to the code chunk to prevent printing of the R code that generated the plot.
